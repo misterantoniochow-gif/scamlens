@@ -32,7 +32,18 @@ function editing() {
   $("count").textContent = $("input").value.length + " / 12000";
   $("input").focus({ preventScroll: true });
 }
+// Moving back to the message can fire mouseleave immediately on phones.
+// Keep a selected cue highlighted after hover or keyboard focus ends.
+let selectedCue = 0;
 function focusEvidence(n, scroll) {
+  if (scroll) {
+    selectedCue = n;
+    Array.from($("findings").children).forEach((b, i) =>
+      b.setAttribute("aria-pressed", String(i + 1 === n)),
+    );
+  }
+  if (!n) n = selectedCue;
+
   for (let parent of [$("preview"), $("photo")]) {
     let first;
     for (const el of parent.querySelectorAll("[data-ids]")) {
@@ -52,6 +63,7 @@ function focusEvidence(n, scroll) {
 }
 
 function renderEvidence(s, ranges, messages) {
+  selectedCue = 0;
   const p = $("preview");
   p.replaceChildren();
   for (let { text, start, me, sender } of messages) {
@@ -172,6 +184,7 @@ function show(scroll = false) {
   found.forEach(({ title, desc, i }, j) => {
     const el = document.createElement("button");
     el.className = "flag";
+    el.setAttribute("aria-pressed", "false");
     el.innerHTML =
       "<span>" +
       (j + 1) +

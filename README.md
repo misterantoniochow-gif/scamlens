@@ -14,6 +14,10 @@ ScamLens connects warning signs across a chat. It runs entirely in the browser a
 4. Wait for **Offline ready**, disconnect and reload. Try the Español and 中文 samples. The first load needs a connection.
 5. Open **Practice** and play through a family request, bank alert or job offer. All replies are simulated. Nothing is sent.
 
+## Motion controls
+
+Tap the particle shield to send a pulse through it. Changing the sample runs a fresh sweep. Select a timeline cue to keep its matching text highlighted. The shield uses a projected mesh drawn on a canvas. Use the pause button in the header to stop motion. The app follows your system’s reduced-motion setting and suspends the scene when it leaves the viewport.
+
 ## Local processing
 
 The service worker caches the app, models and example image (about 15 MB). Uploaded images, messages and results stay in memory. No sign-in, backend or analytics. The host receives normal asset requests. Browser storage eviction or private browsing may require a fresh download. When shipping asset changes, bump the cache version in sw.js.

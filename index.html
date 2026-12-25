@@ -14,7 +14,9 @@
     <title>ScamLens · Message checker</title>
     <link rel="icon" href="logo.svg" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="experience.css" />
     <script type="module" src="app.mjs"></script>
+    <script type="module" src="experience.mjs"></script>
   </head>
   <body>
     <header>
@@ -32,60 +34,32 @@
             <span id="dot"></span><span id="connection">On device</span>
           </button>
         </div>
+        <button id="motion" aria-label="Pause animations"></button>
       </nav>
     </header>
     <main>
       <div id="workspace">
-        <div class="intro">
-          <div>
-            <h1>Read between <em>the lines.</em></h1>
+        <div class="intro hero">
+          <div class="heroCopy">
+            <div class="kicker"><i></i> On-device scam detection</div>
+            <h1>Read between<br /><em>the lines.</em></h1>
             <p>
-              Check a chat or screenshot for scam tactics. Your messages stay on
-              this device.
+              Spot pressure tactics in chats and screenshots. Your messages stay
+              on your device.
             </p>
+            <div class="row actions">
+              <button id="start">Check a message <span>↘</span></button
+              ><button id="learn">Try practice mode <span>→</span></button>
+            </div>
           </div>
-          <svg class="art" viewBox="0 0 242 104" aria-hidden="true">
-            <g transform="rotate(-8 114 50)">
-              <rect
-                x="5"
-                y="11"
-                width="143"
-                height="65"
-                rx="16"
-                fill="#e1ebdf"
-                stroke="none"
-              />
-              <path d="M24 69v20l29-19" fill="#e1ebdf" stroke="none" />
-              <path
-                d="M23 30h96M23 44h73M23 58h55"
-                stroke="#9cb9a9"
-                stroke-width="5"
-              />
-            </g>
-            <g transform="rotate(7 155 60)">
-              <path
-                fill="#caee91"
-                stroke="none"
-                d="M107 32h95q14 0 14 14v23q0 14-14 14h-5v16l-25-16h-65q-14 0-14-14V46q0-14 14-14"
-              />
-              <path
-                d="M124 51h68m-74 15h56"
-                stroke="#76a961"
-                stroke-width="5"
-              />
-            </g>
-            <circle cx="117" cy="46" r="36" stroke-width="6" fill="#fafff4" />
-            <path d="M143 72l26 24" stroke-width="11" />
-            <path d="M117 31v17m0 12v1" stroke="#ed754b" stroke-width="8" />
-            <path d="M206 14l7-9m3 17 14-3M56 86l-4 10" stroke-width="3" />
-          </svg>
+          <div id="radar" aria-hidden="true"><canvas></canvas></div>
         </div>
-        <div class="shelf row">
+        <div id="desk" class="shelf row">
           <small>Try a sample</small>
           <div id="samples"></div>
         </div>
         <div class="grid">
-          <section class="paper" id="left">
+          <section class="paper" id="left" data-reveal>
             <div class="row spread">
               <h2 id="label">Sample conversation</h2>
               <div class="row">
@@ -132,7 +106,13 @@
               >Text detection · English, Español, 简体中文</small
             >
           </section>
-          <section aria-live="polite" id="analysis" class="paper" tabindex="-1">
+          <section
+            aria-live="polite"
+            id="analysis"
+            data-reveal
+            class="paper"
+            tabindex="-1"
+          >
             <div id="banner">
               <div>
                 <div class="eyebrow">CONVERSATION CHECK</div>
@@ -168,6 +148,21 @@
         </div>
       </div>
       <div id="practice" hidden></div>
+      <section id="lesson" data-reveal>
+        <div>
+          <div class="kicker">Practice lab</div>
+          <h2>Would you spot the switch?</h2>
+          <p>
+            Choose what to do when a familiar conversation turns into a request
+            for money.
+          </p>
+        </div>
+        <div id="drills">
+          <button><i>01</i>A new number<span>↗</span></button
+          ><button><i>02</i>Bank alert<span>↗</span></button
+          ><button><i>03</i>The job offer<span>↗</span></button>
+        </div>
+      </section>
       <footer>
         ScamLens can miss scams and flag genuine messages. It cannot verify who
         sent a message. <br /><a

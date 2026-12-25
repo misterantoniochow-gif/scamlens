@@ -1,10 +1,15 @@
 // Cache only this project's fixed assets. No input, history or uploads.
 const prefix = "scamlens-" + self.registration.scope + "-";
-const version = prefix + "2.0.0";
+const version = prefix + "3.0.0";
 const paths = [
   "./",
   "index.html",
   "style.css",
+  "experience.css",
+  "experience.mjs",
+  "motion.mjs",
+  "vendor/body.woff2",
+  "vendor/head.woff2",
   "logo.svg",
   "app.mjs",
   "engine.mjs",
