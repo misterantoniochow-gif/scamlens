@@ -1,28 +1,31 @@
 # ScamLens
 
-[Launch the checker](https://misterantoniochow-gif.github.io/scamlens/) · [Test screenshot](examples/bank.png)
+[Open ScamLens](https://misterantoniochow-gif.github.io/scamlens/) · [Try a screenshot](examples/bank.png) · [Evaluation and limitations](evaluation/README.md)
 
-A message appears to come from your child. Their phone broke and they need $450. How do you check the request without sending a family conversation to an online chatbot?
+A family member has a broken phone, cannot call, and needs $450 for rent. Which part of the conversation makes you pause?
 
-ScamLens runs on your device. Paste an English message, drop in a screenshot or explore five built-in examples. Select a finding to see the wording or screenshot line behind it. The next step suggests a separate way to verify the request. A recovery panel covers what to do if you already responded.
+ScamLens connects warning signs across a chat. It runs entirely in the browser and shows where each cue came from. A practice simulator lets people try responses before money is at stake.
 
 ## Try it in one minute
 
-1. Choose **Family**. Select **Unverified identity** and compare the highlighted text with the payment request.
-2. Use **Upload screenshot** with the sample PNG above. Review the extracted text and use **Edit text** to correct recognition mistakes.
-3. Switch to **Everyday**. A lack of signals does not establish authenticity.
+1. Choose **Family** and select the three timeline entries in order. Notice that message two is your own reply.
+2. Paste a chat with one message per line. Label your replies with Me:, You:, Yo: or 我：. Other lines are analyzed together. Keep each check to a single conversation.
+3. Select a screenshot language and try a PNG, JPEG or WebP up to 12 MB. All screenshot text is scanned together. **Edit** lets you correct recognition mistakes or add speaker labels.
+4. Wait for **Offline ready**, disconnect and reload. Try the Español and 中文 samples. The first load needs a connection.
+5. Open **Practice** and play through a family request, bank alert or job offer. All replies are simulated. Nothing is sent.
 
-## Implementation
+## Local processing
 
-- Static HTML, CSS and ES modules. GitHub Pages serves main from the root. Start a local server with `python3 -m http.server 8000 --bind 127.0.0.1` and open http://127.0.0.1:8000/.
-- Run `node --test test.mjs` with Node 20 or newer. The tests check behavior on synthetic examples, not real-world accuracy.
-- Screenshot reading uses Tesseract.js in a Web Worker. The browser loads the engine and English data from this site on demand. See [dependencies and notices](vendor/NOTICE.md).
-- [The classifier](engine.mjs) learns seven normalized TF-IDF centroids from 64 synthetic texts at startup. It compares unigrams and adjacent word pairs by cosine similarity. It abstains below 0.15 or when the lead is at most 0.045. These are heuristic thresholds.
-- Twelve rules surface phrases. A sensitive request, payment redirection, unrealistic return or combination of action and pressure can trigger high concern. A model match alone can prompt review, never high concern. No score represents a probability.
-- The app renders user input as text, keeps it in memory and makes no requests containing it. There is no analytics or account system. The hosting provider still receives ordinary page and asset requests. Clear the message before sharing your screen.
+The service worker caches the app, models and example image (about 15 MB). Uploaded images, messages and results stay in memory. No sign-in, backend or analytics. The host receives normal asset requests. Browser storage eviction or private browsing may require a fresh download. When shipping asset changes, bump the cache version in sw.js.
 
-## Scope and credits
+An English SMS model, a multilingual pattern classifier and twelve rule categories supply distinct evidence. The model can prompt review but cannot trigger high concern by itself. Sensitive requests, redirected payments, unrealistic returns or actions combined with pressure can raise high concern. Select a warning to see the supporting text. The dial describes caution levels, not a probability.
 
-English prototype for the Global FinTech Innovation Challenge 2026. Cropped, stylized or low-contrast screenshots can be misread. The small synthetic corpus can miss unfamiliar wording, irony, negation or other languages. A legitimate request may also trigger warnings. No verification of links or sender identity is performed.
+English, Spanish and Simplified Chinese detection is experimental. The interface and simulation are in English. The tool cannot authenticate senders, evaluate links or guarantee safety. Language, screenshots and speaker labels can be misunderstood. The [evaluation](evaluation/README.md) explains what has actually been measured.
 
-OpenAI Codex assisted substantially with ideation, implementation, training examples, tests and presentation. The web version replaces a local Apple Vision experiment developed for this project. Recovery and verification guidance draws on the US FTC's [phishing](https://consumer.ftc.gov/articles/how-recognize-and-avoid-phishing-scams) and [recovery](https://consumer.ftc.gov/articles/what-do-if-you-were-scammed) resources.
+## Development
+
+Static ES modules served from the root of main on GitHub Pages. Locally run `python3 -m http.server 8000 --bind 127.0.0.1` and open http://127.0.0.1:8000/. Run `node --test test.mjs` with Node 20+. No build step or keys required.
+
+## Credits
+
+Built for the Global FinTech Innovation Challenge 2026. OpenAI Codex assisted substantially with ideation, implementation, synthetic examples, tests, deployment and presentation. This browser version replaces a Mac-only Apple Vision prototype created for the challenge. See the [Tesseract.js and data notices](vendor/NOTICE.md) and [UCI dataset attribution](evaluation/README.md). Recovery guidance draws on the US FTC’s [phishing](https://consumer.ftc.gov/articles/how-recognize-and-avoid-phishing-scams) and [recovery](https://consumer.ftc.gov/articles/what-do-if-you-were-scammed) resources.

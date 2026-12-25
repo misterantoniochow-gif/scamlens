@@ -1,16 +1,7 @@
 import { analyze } from "./engine.mjs";
 const $ = (id) => document.getElementById(id);
-const examples = {
-  "Prize scam":
-    "Congratulations! You’ve been selected to receive $5,000 in our holiday giveaway.\n\nPay a processing fee of $50 within 10 minutes to release your funds.",
-  Family:
-    "Hey Mom, I dropped my phone. This is a borrowed one so I can’t call.\n\nCould you send me $450 for rent? I’ll pay you back tomorrow.",
-  Bank: "Bank security alert. We noticed unusual activity on your debit card. Reply with your verification code immediately to stop the transaction.",
-  Investment:
-    "Join our private crypto trading group. Guaranteed 30% returns every week. Deposit Bitcoin to get started.",
-  Everyday:
-    "Thanks for picking up groceries! I sent my half of the bill. See you at dinner tomorrow.",
-};
+import { examples } from "./scenarios.mjs";
+import { practice } from "./practice.mjs";
 let version = 0,
   lines = [],
   sample = "";
@@ -24,10 +15,13 @@ function reset() {
   for (let b of $("samples").children) b.setAttribute("aria-pressed", "false");
 }
 function editing() {
+  $("hint").hidden = false;
+  $("timeline").hidden = true;
+  $("preview").replaceChildren();
   $("input").hidden = $("count").hidden = false;
   $("preview").hidden = $("edit").hidden = true;
-  $("label").textContent = "Your message";
-  $("scan").textContent = "Analyze message →";
+  $("label").textContent = "Your message or chat";
+  $("scan").textContent = "Check for scams →";
   $("level").textContent = "Ready to scan";
   $("summary").textContent = "Paste text or add an image";
   $("pointer").style.display = "none";
@@ -56,29 +50,42 @@ function focusEvidence(n, scroll) {
   if (scroll && matchMedia("(max-width:780px)").matches)
     $("left").scrollIntoView();
 }
-function renderEvidence(s, ranges) {
-  let p = $("preview");
+
+function renderEvidence(s, ranges, messages) {
+  const p = $("preview");
   p.replaceChildren();
-  // Split overlapping matches into disjoint pieces so no input is lost.
-  const points = [
-    ...new Set([0, s.length, ...ranges.flatMap((r) => [r.a, r.b])]),
-  ].sort((a, b) => a - b);
-  let active = [],
-    idx = 0;
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1],
-      b = points[i];
-    active = active.filter((r) => r.b > a);
-    while (idx < ranges.length && ranges[idx].a <= a)
-      active.push(ranges[idx++]);
-    if (!active.length) {
-      p.append(s.slice(a, b));
-      continue;
+  for (let { text, start, me, sender } of messages) {
+    const bubble = document.createElement("div");
+    bubble.className = "bubble" + (me ? " me" : "");
+    if (sender) {
+      const b = document.createElement("strong");
+      b.textContent = sender;
+      bubble.append(b);
     }
-    let m = document.createElement("mark");
-    m.textContent = s.slice(a, b);
-    m.dataset.ids = active.map((r) => r.n).join(",");
-    p.append(m);
+    const local = ranges.filter(
+      (r) => r.a >= start && r.a < start + text.length,
+    );
+    const points = [
+      ...new Set([
+        start,
+        start + text.length,
+        ...local.flatMap((r) => [r.a, r.b]),
+      ]),
+    ].sort((a, b) => a - b);
+    for (let k = 1; k < points.length; k++) {
+      const a = points[k - 1],
+        b = points[k],
+        hits = local.filter((r) => r.a <= a && a < r.b);
+      if (!hits.length) {
+        bubble.append(s.slice(a, b));
+        continue;
+      }
+      const m = document.createElement("mark");
+      m.textContent = s.slice(a, b);
+      m.dataset.ids = hits.map((r) => r.n).join(",");
+      bubble.append(m);
+    }
+    p.append(bubble);
   }
   p.scrollTop = 0;
   let offset = 0;
@@ -107,51 +114,79 @@ function renderEvidence(s, ranges) {
 }
 function show(scroll = false) {
   let s = $("input").value;
+  if (s.length > 12000 || s.split("\n").length > 500) {
+    $("status").textContent =
+      "Please check up to 12,000 characters and 500 lines at a time.";
+    return;
+  }
   if (!s.trim()) {
     $("status").textContent = "Enter a message first.";
     return;
   }
   version++;
+  $("hint").hidden = true;
   $("status").textContent = "";
   $("preview").hidden = $("edit").hidden = false;
   $("input").hidden = $("count").hidden = true;
   $("label").textContent = sample
-    ? "Sample message"
+    ? "Sample conversation"
     : lines.length
       ? "Screenshot & extracted text"
-      : "Your message";
+      : "Your message or chat";
   $("scan").textContent = "Check my own message →";
-  const { found, ranges, pattern, level, next } = analyze(s);
-  renderEvidence(s, ranges);
+  const { found, ranges, pattern, level, next, messages, sms } = analyze(s, {
+    image: lines.length > 0,
+  });
+  if (!messages.some((m) => !m.me && m.text.trim())) {
+    $("status").textContent = "Add at least one incoming message.";
+    editing();
+    return;
+  }
+  renderEvidence(s, ranges, messages);
+  $("timeline").hidden = !found.length;
+  $("findings").scrollTop = 0;
   $("level").textContent = [
     "No clear signals",
     "Review carefully",
     "High concern",
   ][level];
   $("summary").textContent =
+    (lines.length
+      ? "Screenshot"
+      : messages.length + " message" + (messages.length === 1 ? "" : "s")) +
+    " · " +
     found.length +
-    " warning sign" +
-    (found.length === 1 ? "" : "s") +
-    " detected";
+    " cue" +
+    (found.length === 1 ? "" : "s");
   $("pointer").style.display = "";
   $("pointer").style.transform = "rotate(" + [-62, 0, 62][level] + "deg)";
-  $("pattern").innerHTML = "Closest model match &nbsp; <b></b>";
-  $("pattern").lastChild.textContent = pattern || "Inconclusive";
+  $("pattern").innerHTML = "Pattern &nbsp; <b></b>";
+  $("pattern").lastChild.textContent =
+    [
+      pattern === "Routine conversation" && level > 0 ? null : pattern,
+      sms ? "SMS spam cues" : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || "Inconclusive";
   $("findings").replaceChildren();
-  found.forEach(({ title, desc }, j) => {
-    let el = document.createElement("button");
+  found.forEach(({ title, desc, i }, j) => {
+    const el = document.createElement("button");
     el.className = "flag";
     el.innerHTML =
       "<span>" +
       (j + 1) +
       "</span><div><b>" +
       title +
-      "</b><p>" +
+      "</b><small>" +
+      (messages.length > 1 ? "Message " + (i + 1) : "Cue " + (j + 1)) +
+      "</small><p>" +
       desc +
       "</p></div>";
     el.title = "Locate in message";
     el.onmouseenter = () => focusEvidence(j + 1);
     el.onmouseleave = () => focusEvidence(0);
+    el.onfocus = () => focusEvidence(j + 1);
+    el.onblur = () => focusEvidence(0);
     el.onclick = () => focusEvidence(j + 1, true);
     $("findings").append(el);
   });
@@ -167,7 +202,8 @@ for (const [name, s] of Object.entries(examples)) {
     sample = name;
     b.setAttribute("aria-pressed", "true");
     $("input").value = s;
-    show(true);
+    show(false);
+    if (matchMedia("(max-width:780px)").matches) $("left").scrollIntoView();
   };
   $("samples").append(b);
 }
@@ -186,10 +222,11 @@ $("input").oninput = () => {
   $("status").textContent = "";
   $("count").textContent = $("input").value.length + " / 12000";
 };
-for (let id of ["about", "help"])
+for (let id of ["about", "help", "privacy"])
   $(id).onclick = () => {
-    $("how").hidden = id === "help";
-    $("recovery").hidden = id === "about";
+    $("offline").hidden = id !== "privacy";
+    $("how").hidden = id !== "about";
+    $("recovery").hidden = id !== "help";
     $("modal").showModal();
   };
 $("upload").onclick = () => $("file").click();
@@ -200,6 +237,7 @@ document.ondrop = (e) => {
   read(e.dataTransfer.files[0]);
 };
 document.onpaste = (e) => {
+  if (!$("practice").hidden || $("modal").open) return;
   const f = e.clipboardData.files[0];
   if (f) {
     e.preventDefault();
@@ -216,7 +254,7 @@ document.onpaste = (e) => {
 };
 let busy = false;
 async function read(f) {
-  if (!f || busy) return;
+  if (!f || busy || !$("practice").hidden || $("modal").open) return;
   if (
     !["image/png", "image/jpeg", "image/webp"].includes(f.type) ||
     f.size > 12000000
@@ -230,7 +268,7 @@ async function read(f) {
   busy = true;
   $("upload").disabled = true;
   try {
-    $("status").textContent = "Loading English reader on this device…";
+    $("status").textContent = "Loading image reader on this device…";
     const pic = await createImageBitmap(f),
       c = document.createElement("canvas"),
       scale = Math.min(2, 2400 / Math.max(pic.width, pic.height));
@@ -251,7 +289,7 @@ async function read(f) {
         document.head.append(script);
       });
     const run = async () => {
-      worker = await window.Tesseract.createWorker("eng", 1, {
+      worker = await window.Tesseract.createWorker($("language").value, 1, {
         workerPath: root + "worker.min.js",
         corePath: root + "tesseract-core-lstm.wasm.js",
         langPath: root.slice(0, -1),
@@ -287,7 +325,8 @@ async function read(f) {
         h: c.height,
       }))
       .filter((l) => l.text);
-    if (!extracted.length) throw Error();
+    if (!extracted.length || extracted.length > 500 || data.text.length > 12000)
+      throw Error();
     lines = extracted;
     const img = new Image();
     img.alt = "Screenshot with flagged lines outlined";
@@ -313,3 +352,58 @@ async function read(f) {
 }
 $("samples").firstChild.click();
 window.scrollTo(0, 0);
+
+let started = false;
+for (let id of ["train", "checker"])
+  $(id).onclick = () => {
+    const sim = id === "train";
+    $("train").setAttribute("aria-pressed", String(sim));
+    $("checker").setAttribute("aria-pressed", String(!sim));
+    $("workspace").hidden = sim;
+    $("practice").hidden = !sim;
+    if (sim && !started) {
+      practice();
+      started = true;
+    }
+  };
+let ready = false;
+function network() {
+  $("connection").textContent = ready
+    ? navigator.onLine
+      ? "Offline ready"
+      : "Offline mode"
+    : "On device";
+  $("dot").classList.toggle("ready", ready);
+  if (ready)
+    $("cacheState").textContent = navigator.onLine
+      ? "Offline files ready"
+      : "Offline · scanning available";
+}
+window.addEventListener("online", network);
+window.addEventListener("offline", network);
+async function cacheApp() {
+  const fallback = () =>
+    ($("cacheState").textContent =
+      "Offline files unavailable. Stay connected and reload to retry.");
+  if (!("serviceWorker" in navigator)) {
+    fallback();
+    return;
+  }
+  const timeout = setTimeout(fallback, 45000);
+  try {
+    await navigator.serviceWorker.register("./sw.js");
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise((resolve) =>
+        navigator.serviceWorker.addEventListener("controllerchange", resolve, {
+          once: true,
+        }),
+      );
+    clearTimeout(timeout);
+    ready = true;
+    network();
+  } catch {
+    fallback();
+  }
+}
+cacheApp();

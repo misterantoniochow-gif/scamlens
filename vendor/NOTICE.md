@@ -5,3 +5,5 @@ These files allow on-device recognition without a third-party CDN.
 - English trained data from @tesseract.js-data/eng 1.0.0, 4.0.0_best_int, decompressed. Tesseract data from https://github.com/tesseract-ocr/tessdata_fast (Apache 2.0).
 
 See LICENSE in this directory for the Apache license.
+
+Spanish and Simplified Chinese recognition data come from @tesseract.js-data/spa and @tesseract.js-data/chi_sim 1.0.0, 4.0.0_best_int, decompressed. Tesseract trained data is licensed under Apache 2.0.

@@ -1,4 +1,6 @@
-// Small, synthetic English training corpus. Each row represents one class.
+import { extra, translated } from "./languages.mjs";
+import model from "./weights.mjs";
+import { normalize, vectorize, sigmoid } from "./sms.mjs";
 const corpus = {
   "Family impersonation": [
     "Mom I dropped my phone please save this temporary contact",
@@ -79,13 +81,14 @@ const corpus = {
     "Here is your receipt for the delivery",
   ],
 };
+Object.values(corpus).forEach((docs, i) => docs.push(...extra[i]));
 const stop = new Set(
   "a an as at for by is the please to my our and with it you your i we be of are me in this have can on us".split(
     " ",
   ),
 );
 function features(s) {
-  const words = s.toLowerCase().match(/[a-z]+/g) || [];
+  const words = s.toLowerCase().match(/[a-záéíóúüñ]+|[\u3400-\u9fff]/g) || [];
   return [
     ...new Set(
       words
@@ -133,7 +136,7 @@ const rules = [
   [
     "reward",
     "Unexpected reward",
-    /\b(?:you(?:’ve|'ve| have)? (?:won|been selected)|claim your (?:prize|reward|winnings)|lottery winner|free money|lucky winner)\b/gi,
+    /\b(?:you(?:’ve|'ve| have)? (?:won|been selected)|claim your (?:prize|reward|winnings)|lottery winner|free money|won a prize|claim (?:your )?cash|cash prize|lucky winner)\b/gi,
     "An unexpected prize can make a request for money feel worthwhile.",
   ],
   [
@@ -181,7 +184,7 @@ const rules = [
   [
     "identity",
     "Unverified identity",
-    /\b(?:new (?:phone )?number|(?:broke|lost|dropped) my (?:phone|mobile)|(?:phone|screen) (?:broke|is broken|died)|(?:bank security|fraud (?:team|department)|bank support)|(?:this is|i.m) (?:the |your )?(?:ceo|manager|director|son|daughter))\b/gi,
+    /\b(?:borrowed (?:phone|mobile)|friend.s (?:mobile|phone)|new (?:phone )?number|(?:broke|lost|dropped) my (?:phone|mobile)|(?:phone|screen) (?:broke|is broken|died)|(?:bank security|fraud (?:team|department)|bank support)|(?:this is|i.m) (?:the |your )?(?:ceo|manager|director|son|daughter))\b/gi,
     "A familiar role or a changed phone number doesn’t prove the sender’s identity.",
   ],
   [
@@ -203,50 +206,132 @@ const rules = [
     "Open the official app or website yourself to check the request.",
   ],
 ];
-export function analyze(s) {
-  const flat = s.replace(/\s/g, " "),
-    found = [],
-    ranges = [];
-  for (const [key, title, re, desc] of rules) {
-    let matches = [...flat.matchAll(re)].filter(
-      (m) =>
-        !/(?:never|don.t|do not|should not|won.t|will not)(?: ask (?:you )?to)? $/i.test(
-          flat.slice(0, m.index),
-        ),
-    );
-    if (!matches.length) continue;
-    const n = found.push({ key, title, desc });
-    for (const m of matches)
-      ranges.push({ a: m.index, b: m.index + m[0].length, n });
+// Only explicit self labels are excluded. Treat unlabeled lines as incoming.
+export function turns(s) {
+  return Array.from(s.matchAll(/[^\n]+/g))
+    .filter((m) => m[0].trim())
+    .map((m, i) => {
+      let parts = m[0].match(
+        /^\s*(?:(?:\[.{1,45}?\]|\d{1,2}:\d{2}(?: [AP]M)?\s*-?)\s*)?([^:：\n]{1,30})[:：]\s*(?!\/\/)/i,
+      );
+      if (
+        parts &&
+        /^(?:urgent|alert|warning|attention|bank security|fraud team|fraud department|bank support|urgente|aviso|银行安全|紧急|提醒)$/i.test(
+          parts[1].trim(),
+        )
+      )
+        parts = null;
+      const sender = parts?.[1]?.trim() || "";
+      const me = /^(me|you|yo|我|自己)$/i.test(sender);
+      return {
+        sender,
+        me,
+        i,
+        text: m[0].slice(parts?.[0].length || 0),
+        start: m.index + (parts?.[0].length || 0),
+      };
+    });
+}
+const neg =
+  /(?:never|don.t|do not|should not|won.t|will not)(?: ask (?:you )?to)? $|(?:nunca|no|jamás) $|(?:请勿|不要|切勿|勿|不能)(?:向任何人)?$/i;
+function exclude(key, before, match, after, line) {
+  if (neg.test(before)) return true;
+  if (
+    key === "code" &&
+    (/(?:meeting|zoom|discount|promo|coupon|postal|zip|source|dress|area) code/i.test(
+      match,
+    ) ||
+      /^ (?:for (?:the |our |a )?(?:meeting|zoom|class|event|conference|webinar|discount)|de la reuni[oó]n)/i.test(
+        after,
+      ))
+  )
+    return true;
+  if (
+    key === "redirect" &&
+    /new|nueva|新/.test(match.toLowerCase()) &&
+    !/wire|pay|move|send|transfer|deposit|invoice|redirect|route|supplier|details|paga|transfi|envía|汇款|付款|转账|支付/i.test(
+      line,
+    )
+  )
+    return true;
+  return false;
+}
+export function analyze(s, { image = false } = {}) {
+  const messages = image
+    ? [{ i: 0, sender: "", text: s.replace(/\s/g, " "), me: false, start: 0 }]
+    : turns(s);
+  const incoming = messages.filter((m) => !m.me);
+  const all = incoming.map((m) => m.text).join(" ");
+  const pattern = classify(all);
+  const sms = incoming.some((m) => {
+    const v = vectorize(model, normalize(m.text));
+    return v.length >= 3 && sigmoid(model, v) >= 0.65;
+  });
+  let events = [];
+  for (const m of incoming) {
+    const line = m.text
+      .replace(/[\t\u00a0]/g, " ")
+      .replace(/(?<=[\u3400-\u9fff]) (?=[\u3400-\u9fff])/g, "\u200b");
+    const clean = line.replaceAll("\u200b", "");
+    const offsets = [];
+    for (let j = 0; j < line.length; j++)
+      if (line[j] !== "\u200b") offsets.push(j);
+    for (const [key, title, re, desc] of rules) {
+      for (const expr of [re, translated[key]]) {
+        for (const hit of clean.matchAll(expr)) {
+          const a = hit.index,
+            b = a + hit[0].length;
+          if (
+            exclude(
+              key,
+              clean.slice(Math.max(0, a - 45), a),
+              hit[0],
+              clean.slice(b, b + 40),
+              clean,
+            )
+          )
+            continue;
+          events.push({
+            a: m.start + offsets[a],
+            b: m.start + offsets[b - 1] + 1,
+            i: m.i,
+            key,
+            title,
+            desc,
+          });
+        }
+      }
+    }
+  }
+  events.sort((a, b) => a.a - b.a);
+  const found = [],
+    ranges = [],
+    ids = new Map();
+  for (const item of events) {
+    const id = item.i + "-" + item.key;
+    if (!ids.has(id)) ids.set(id, found.push(item));
+    ranges.push({ a: item.a, b: item.b, n: ids.get(id) });
   }
   const has = (...keys) => found.some((f) => keys.includes(f.key));
-  const pattern = classify(s);
-  const concern =
-    has("code", "redirect", "pitch") ||
-    (has("ask", "pay", "fee", "link") &&
-      has("rush", "identity", "isolate", "reward", "threat", "fee") &&
-      found.length > 1);
-  const level = concern
-    ? 2
-    : found.length || (pattern && pattern !== "Routine conversation")
-      ? 1
-      : 0;
+  const direct = has("code", "redirect", "pitch");
+  const pressure = has("rush", "identity", "isolate", "reward", "threat");
+  const action = has("ask", "pay", "fee", "link");
+  const level =
+    direct || (action && pressure)
+      ? 2
+      : found.length || sms || (pattern && pattern !== "Routine conversation")
+        ? 1
+        : 0;
   const next = has("code", "threat", "redirect")
-    ? "Open your bank’s app independently or call the number on your card. Don’t share a code or move funds on the sender’s instructions."
+    ? "Contact the service through its official app or a number you trust. Keep verification codes private."
     : has("identity", "isolate") ||
         pattern === "Family impersonation" ||
         pattern === "Workplace impersonation"
-      ? "Call the person on a number you already have. Confirm the request before sending money or sharing any details."
+      ? "Call the person on a number you already have. Confirm the request before sending any money."
       : has("reward", "fee")
-        ? "Hold off on paying. Look up the organization independently and check the offer through its official website."
+        ? "Hold off on paying. Look up the organization independently and check the offer on its official website."
         : level
           ? "Pause before replying or paying. Check the request using contact information you already trust."
-          : "A clean scan can still miss a scam. Verify unexpected requests independently before acting.";
-  return {
-    found,
-    ranges: ranges.sort((a, b) => a.a - b.a),
-    pattern,
-    level,
-    next,
-  };
+          : "A scan can miss a scam. Confirm unexpected requests independently before acting.";
+  return { found, ranges, pattern, level, next, messages, sms };
 }
