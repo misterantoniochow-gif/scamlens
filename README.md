@@ -1,6 +1,6 @@
 # ScamLens
 
-[Launch the checker](https://misterantoniochow-gif.github.io/scamlens/) · [Test screenshot](examples/bank.png)
+[Launch the checker](https://misterantoniochow-gif.github.io/scamlens/) · [Watch the demo](https://misterantoniochow-gif.github.io/scamlens/demo.html) · [Test screenshot](examples/bank.png)
 
 A message appears to come from your child. Their phone broke and they need $450. How do you check the request without sending a family conversation to an online chatbot?
 

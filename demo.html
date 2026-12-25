@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ScamLens · 55-second walkthrough</title>
+  <link rel="icon" href="logo.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <nav>
+      <div class="brand"><img src="logo.svg" width="38" alt="" />ScamLens</div>
+      <a href="./">Try the checker →</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Would you send <em>$450?</em></h1>
+    <p class="sub">
+      See how ScamLens checks a family request and a bank alert. 55 seconds,
+      with on-screen captions.
+    </p>
+    <video
+      style="
+        display: block;
+        width: 100%;
+        margin: 22px auto;
+        border-radius: 18px;
+      "
+      playsinline
+      controls
+      preload="metadata"
+      aria-label="ScamLens walkthrough with written captions"
+      src="demo.mp4"
+    ></video>
+    <details>
+      <summary>Read the walkthrough</summary>
+      <p>
+        A message says a family member broke their phone, cannot call and needs
+        $450 for rent. Paste it in ScamLens and select Analyze message. The
+        local classifier finds a resemblance to family impersonation. Select
+        each warning to see the original wording. Call a known number before
+        paying.
+      </p>
+      <p>
+        Next, upload a screenshot of a bank alert. Text recognition runs locally
+        and outlines the request for a verification code. The recovery panel
+        explains how to contact the service if you already shared a code. An
+        everyday message triggers no warnings, but the sender is still
+        unverified.
+      </p>
+    </details>
+    <footer>
+      <a href="./">Try the examples</a> ·
+      <a href="https://github.com/misterantoniochow-gif/scamlens"
+        >Source code</a
+      >
+    </footer>
+  </main>
+</html>
