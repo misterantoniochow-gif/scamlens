@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Check messages and screenshots for common financial scam tactics, privately in your browser."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>ScamLens · Message checker</title>
+    <link rel="icon" href="logo.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <div class="brand">
+          <img width="38" height="38" src="logo.svg" alt="" />ScamLens
+        </div>
+        <div class="row">
+          <button id="about">How it works</button
+          ><span class="local"
+            ><svg viewBox="0 0 24 24">
+              <rect x="5" y="10" width="14" height="11" rx="3" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+            >On-device only</span
+          >
+        </div>
+      </nav>
+    </header>
+    <main>
+      <h1>Check before you <em>trust.</em></h1>
+      <p class="sub">
+        Spot scam tactics in a message or screenshot, without sharing it with a
+        server.
+      </p>
+      <div class="grid">
+        <section class="paper" id="left">
+          <div class="row spread">
+            <h2 id="label">Sample message</h2>
+            <button id="clear">Clear ×</button>
+          </div>
+          <div id="photo"></div>
+          <div id="preview"></div>
+          <textarea
+            hidden
+            maxlength="12000"
+            rows="6"
+            id="input"
+            aria-label="Message to check"
+            placeholder="Paste an email, text or chat message here…"
+          ></textarea>
+          <div class="row spread">
+            <button class="upload" id="upload">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 15V3M7 8l5-5 5 5M3 14v5q0 2 2 2h14q2 0 2-2v-5"
+                /></svg
+              >Upload screenshot</button
+            ><button id="edit">Edit text</button
+            ><small hidden id="count"></small>
+          </div>
+          <input
+            type="file"
+            hidden
+            id="file"
+            accept="image/png,image/jpeg,image/webp"
+          />
+          <div id="status" role="status"></div>
+          <button class="primary" id="scan">Check my own message →</button>
+          <div class="shelf">
+            <small>Try a sample</small>
+            <div id="samples"></div>
+          </div>
+        </section>
+        <section aria-live="polite" id="analysis" class="paper" tabindex="-1">
+          <div id="banner">
+            <div>
+              <div class="eyebrow">SCAN RESULT</div>
+              <h2 id="level"></h2>
+              <div id="summary"></div>
+            </div>
+            <svg viewBox="0 0 120 85" class="gauge" aria-hidden="true">
+              <path d="M12 63A48 48 0 0 1 34 23" stroke="#94d8bd" />
+              <path d="M41 19A48 48 0 0 1 79 19" stroke="#f6d48d" />
+              <path d="M86 23A48 48 0 0 1 108 63" stroke="#ff966e" />
+              <path
+                id="pointer"
+                d="M60 63V30"
+                stroke="white"
+                stroke-width="4"
+              />
+              <circle cx="60" cy="63" r="6" fill="white" />
+            </svg>
+          </div>
+          <div class="body">
+            <div id="pattern"></div>
+            <div id="findings"></div>
+            <div id="tip">
+              <b>What to do next</b>
+              <p id="next"></p>
+            </div>
+            <button id="help">Already sent money or a code? ↗</button>
+          </div>
+        </section>
+      </div>
+      <footer>
+        English only · ScamLens can miss scams and flag genuine messages. It
+        cannot verify who sent a message.
+      </footer>
+    </main>
+    <dialog id="modal">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <div id="how">
+        <h2>How ScamLens works</h2>
+        <h3>1. Read locally</h3>
+        <p>
+          Paste text or drop a PNG, JPEG or WebP image up to 12 MB. Tesseract.js
+          downloads the English reader from this site and extracts text in your
+          browser. Check for reading errors with Edit text. The app doesn’t
+          upload or save your messages.
+        </p>
+        <h3>2. Compare the wording</h3>
+        <p>
+          A small machine learning model compares words and word pairs with 64
+          synthetic examples in seven categories. The closest pattern is a clue,
+          not proof. Weak or ambiguous matches are left unclassified.
+        </p>
+        <h3>3. Review the evidence</h3>
+        <p>
+          Select any finding to locate it in the message. Rules flag sensitive
+          requests, pressure and other tactics. High concern means a code
+          request, payment redirection, unrealistic returns, or a combination of
+          persuasion and a requested action. A single cue or suspicious model
+          match prompts review. The dial shows caution levels, not odds.
+        </p>
+        <p>
+          When in doubt,
+          <a
+            href="https://consumer.ftc.gov/articles/how-recognize-and-avoid-phishing-scams"
+            target="_blank"
+            rel="noreferrer"
+            >read the FTC’s guidance ↗</a
+          >.
+        </p>
+      </div>
+      <div id="recovery" hidden>
+        <h2>Act quickly</h2>
+        <h3>Sent money?</h3>
+        <p>
+          Contact the bank, payment service or gift card issuer through an
+          official channel. Explain what happened and ask whether the payment
+          can be stopped or reversed.
+        </p>
+        <h3>Shared account details?</h3>
+        <p>
+          Contact the service immediately, change affected passwords from its
+          official app or website and review account activity. Keep a record of
+          the conversation for your report.
+        </p>
+        <p>
+          <a
+            href="https://consumer.ftc.gov/articles/what-do-if-you-were-scammed"
+            target="_blank"
+            rel="noreferrer"
+            >See recovery steps from the US FTC ↗</a
+          >
+        </p>
+      </div>
+    </dialog>
+  </body>
+</html>
