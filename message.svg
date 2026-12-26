@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 154" fill="none">
+<defs>
+<linearGradient id="blue" x1=".16" y1="0" x2=".57" y2="1">
+<stop stop-color="#aac9ff"/><stop offset=".23" stop-color="#85afff"/><stop offset=".75" stop-color="#557ff9"/><stop offset="1" stop-color="#3159de"/>
+</linearGradient>
+<linearGradient id="glass" x2=".25" y2="1">
+<stop stop-color="white"/><stop offset="1" stop-color="#e8efff"/>
+</linearGradient>
+<linearGradient id="edge" x2="0" y2="1"><stop stop-color="white" stop-opacity=".92"/><stop offset=".65" stop-color="#d6e7ff" stop-opacity=".16"/></linearGradient>
+<filter id="shadow" x="-60%" y="-60%" width="220%" height="240%">
+<feDropShadow dx="0" dy="9" stdDeviation="8" flood-color="#315cdd" flood-opacity=".23"/>
+</filter>
+<filter id="soft" x="-60%" y="-60%" width="220%" height="240%">
+<feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#264bb2" flood-opacity=".38"/>
+</filter>
+<path id="star" d="M0 -11Q1 -1 9 0Q1 1 0 11Q-1 1 -9 0Q-1 -1 0 -11Z"/>
+<path id="chat" d="M90 20H145Q178 20 178 53V71Q178 103 146 103H111L87 119Q82 122 82 116L83 102Q57 98 57 70V53Q57 20 90 20Z"/>
+<path id="shield" d="M172 71Q175 69 178 71L203 81Q207 82 207 87Q207 122 179 136Q175 138 171 136Q143 122 143 87Q143 82 147 81Z"/>
+</defs>
+<g fill="#8aafff">
+<use href="#star" transform="translate(32 81) scale(.81)"/><use href="#star" transform="translate(202 32) scale(1.12)"/>
+<use href="#star" transform="translate(221 55) scale(.51)" fill="#b5cafa"/>
+<circle cx="59" cy="26" r="3" fill="#b9cffd"/><circle cx="222" cy="101" r="3.5" fill="#c1d8ff"/>
+</g>
+<g transform="rotate(-9 116 70)" filter="url(#shadow)">
+<use href="#chat" y="4" fill="#3f68ea"/>
+<use href="#chat" fill="url(#blue)" stroke="url(#edge)" stroke-width="2.5"/>
+<g fill="url(#glass)" filter="url(#soft)">
+<circle cx="92" cy="62" r="7.8"/><circle cx="117" cy="62" r="7.8"/><circle cx="142" cy="62" r="7.8"/>
+</g></g>
+<g transform="rotate(10 175 103)" filter="url(#shadow)">
+<use href="#shield" y="3" fill="#98b3ed"/>
+<use href="#shield" fill="url(#glass)" stroke="white" stroke-width="2.8"/>
+<path d="m162 103 9 9 17-20" stroke="#416deb" stroke-linecap="round" stroke-linejoin="round" stroke-width="7.5"/>
+</g></svg>

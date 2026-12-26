@@ -14,23 +14,26 @@ function reset() {
   $("file").value = "";
   for (let b of $("samples").children) b.setAttribute("aria-pressed", "false");
 }
-function editing() {
-  $("hint").hidden = false;
-  $("timeline").hidden = true;
+function displayResults(visible) {
+  for (const id of ["analysis", "resultTitle", "resultHeader", "preview"])
+    $(id).hidden = !visible;
+  for (const id of ["welcome", "compose", "privateNote"])
+    $(id).hidden = visible;
+  $("workspace").classList.toggle("results", visible);
+  $("hint").hidden = visible || !$("input").value.includes("\n");
+}
+function updateCount() {
+  const value = $("input").value;
+  $("counter").hidden = !value;
+  $("count").textContent = value.length.toLocaleString("en-US") + " / 12,000";
+  $("hint").hidden = !value.includes("\n");
+}
+function editing(focus = true) {
+  displayResults(false);
   $("preview").replaceChildren();
-  $("input").hidden = $("count").hidden = false;
-  $("preview").hidden = $("edit").hidden = true;
-  $("label").textContent = "Your message or chat";
-  $("scan").textContent = "Check for scams →";
-  $("level").textContent = "Ready to scan";
-  $("summary").textContent = "Paste text or add an image";
-  $("pointer").style.display = "none";
-  $("pattern").textContent = "Your findings will appear here.";
   $("findings").replaceChildren();
-  $("next").textContent =
-    "Remove private details before scanning. Check extracted text for reading errors.";
-  $("count").textContent = $("input").value.length + " / 12000";
-  $("input").focus({ preventScroll: true });
+  updateCount();
+  if (focus) $("input").focus();
 }
 // Moving back to the message can fire mouseleave immediately on phones.
 // Keep a selected cue highlighted after hover or keyboard focus ends.
@@ -58,7 +61,7 @@ function focusEvidence(n, scroll) {
         parent.scrollTop -
         parent.clientHeight / 3;
   }
-  if (scroll && matchMedia("(max-width:780px)").matches)
+  if (scroll && matchMedia("(max-width:830px)").matches)
     $("left").scrollIntoView();
 }
 
@@ -136,16 +139,15 @@ function show(scroll = false) {
     return;
   }
   version++;
-  $("hint").hidden = true;
+
   $("status").textContent = "";
-  $("preview").hidden = $("edit").hidden = false;
-  $("input").hidden = $("count").hidden = true;
+
   $("label").textContent = sample
     ? "Sample conversation"
     : lines.length
       ? "Screenshot & extracted text"
       : "Your message or chat";
-  $("scan").textContent = "Check my own message →";
+
   const { found, ranges, pattern, level, next, messages, sms } = analyze(s, {
     image: lines.length > 0,
   });
@@ -154,7 +156,9 @@ function show(scroll = false) {
     editing();
     return;
   }
+  displayResults(true);
   renderEvidence(s, ranges, messages);
+  $("analysis").dataset.level = level;
   $("timeline").hidden = !found.length;
   $("findings").scrollTop = 0;
   $("level").textContent = [
@@ -204,19 +208,23 @@ function show(scroll = false) {
     $("findings").append(el);
   });
   $("next").textContent = next;
-  if (scroll && matchMedia("(max-width:780px)").matches)
-    $("analysis").scrollIntoView();
+  if (!$("workspace").hidden) {
+    if (scroll && matchMedia("(max-width:830px)").matches)
+      $("analysis").scrollIntoView({ block: "start" });
+    else window.scrollTo(0, 0);
+    $("analysis").focus({ preventScroll: true });
+  }
 }
 for (const [name, s] of Object.entries(examples)) {
   const b = document.createElement("button");
   b.textContent = name;
   b.onclick = () => {
+    $("picker").close();
     reset();
     sample = name;
     b.setAttribute("aria-pressed", "true");
     $("input").value = s;
     show(false);
-    if (matchMedia("(max-width:780px)").matches) $("left").scrollIntoView();
   };
   $("samples").append(b);
 }
@@ -229,11 +237,19 @@ $("edit").onclick = () => {
   reset();
   editing();
 };
-$("scan").onclick = () => ($("input").hidden ? $("clear").click() : show(true));
+$("scan").onclick = () => show(true);
+$("newCheck").onclick = () => $("clear").click();
+$("examples").onclick = () => $("picker").showModal();
+$("input").onkeydown = (e) => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+    e.preventDefault();
+    show(true);
+  }
+};
 $("input").oninput = () => {
   version++;
   $("status").textContent = "";
-  $("count").textContent = $("input").value.length + " / 12000";
+  updateCount();
 };
 for (let id of ["about", "help", "privacy"])
   $(id).onclick = () => {
@@ -250,12 +266,15 @@ document.ondrop = (e) => {
   read(e.dataTransfer.files[0]);
 };
 document.onpaste = (e) => {
-  if (!$("practice").hidden || $("modal").open) return;
+  if (!$("practice").hidden || document.querySelector("dialog[open]")) return;
   const f = e.clipboardData.files[0];
   if (f) {
     e.preventDefault();
     read(f);
-  } else if ($("input").hidden && !$("modal").open) {
+  } else if (
+    e.target !== $("input") &&
+    ($("compose").hidden || !$("input").value)
+  ) {
     const t = e.clipboardData.getData("text/plain");
     if (t) {
       e.preventDefault();
@@ -267,7 +286,13 @@ document.onpaste = (e) => {
 };
 let busy = false;
 async function read(f) {
-  if (!f || busy || !$("practice").hidden || $("modal").open) return;
+  if (
+    !f ||
+    busy ||
+    !$("practice").hidden ||
+    document.querySelector("dialog[open]")
+  )
+    return;
   if (
     !["image/png", "image/jpeg", "image/webp"].includes(f.type) ||
     f.size > 12000000
@@ -275,7 +300,9 @@ async function read(f) {
     $("status").textContent = "Choose a PNG, JPEG or WebP under 12 MB.";
     return;
   }
-  $("clear").click();
+  reset();
+  $("input").value = "";
+  editing(false);
   const id = version;
   let worker, timeout;
   busy = true;
@@ -347,6 +374,7 @@ async function read(f) {
     $("photo").append(document.createElement("div"));
     $("photo").firstChild.append(img);
     $("input").value = lines.map((l) => l.text).join("\n");
+    updateCount();
     show(true);
     $("status").textContent =
       "Check the extracted text for errors before relying on this result.";
@@ -363,13 +391,28 @@ async function read(f) {
     $("upload").disabled = false;
   }
 }
-$("samples").firstChild.click();
-window.scrollTo(0, 0);
+editing(false);
+const motion = $("motion");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+function setMotion(paused) {
+  document.documentElement.classList.toggle("still", paused);
+  document.documentElement.classList.toggle("motion-on", !paused);
+  motion.textContent = paused ? "Enable animations" : "Pause animations";
+}
+setMotion(reduce.matches);
+reduce.addEventListener("change", () => setMotion(reduce.matches));
+motion.onclick = () =>
+  setMotion(!document.documentElement.classList.contains("still"));
 
 let started = false;
 for (let id of ["train", "checker"])
   $(id).onclick = () => {
-    const sim = id === "train";
+    const sim = id === "train" && $("practice").hidden;
+    $("train").textContent = sim ? "Back to checker" : "Practice";
+    if (!sim && !$("workspace").hidden && !$("compose").hidden)
+      $("input").focus({ preventScroll: true });
+    if (!sim && !$("workspace").hidden && $("compose").hidden)
+      $("edit").click();
     $("train").setAttribute("aria-pressed", String(sim));
     $("checker").setAttribute("aria-pressed", String(!sim));
     $("workspace").hidden = sim;

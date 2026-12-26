@@ -21,7 +21,7 @@ function render() {
        `<div class="bubble">${msg}</div>${j < i ? `<div class="bubble me">${answers[history[j]]}</div>` : ""}`,
    )
    .join("")}</div></section>
- <section class="paper" id="coach"><div id="banner"><div><div class="eyebrow">${done ? "ROUND COMPLETE" : "DECISION " + (i + 1) + " / 3"}</div><h2>${done ? score + " of 3 safer choices" : "Choose your response"}</h2></div><div class="steps">${c.rounds.map((r, j) => `<i class="${j >= i ? "pending" : history[j] === r[2] ? "yes" : "no"}"></i>`).join("")}</div></div>
+ <section class="paper" id="coach"><div class="practiceBanner"><div><div class="eyebrow">${done ? "ROUND COMPLETE" : "DECISION " + (i + 1) + " / 3"}</div><h2>${done ? score + " of 3 safer choices" : "Choose your response"}</h2></div><div class="steps">${c.rounds.map((r, j) => `<i class="${j >= i ? "pending" : history[j] === r[2] ? "yes" : "no"}"></i>`).join("")}</div></div>
  <div class="body"><div aria-live="polite" id="feedback" tabindex="-1">${i ? `<b>${history[i - 1] === c.rounds[i - 1][2] ? "Good call" : "What to watch for"}</b><p>${c.rounds[i - 1][3]}</p>` : "<b>Read the first message</b><p>Choose a response to see the next message and get feedback on your decision.</p>"}</div>
  ${done ? `<button class="primary" id="again">Next scenario →</button><button id="retry">Play again</button>` : `<p class="prompt">${c.rounds[i][0]}</p>` + c.rounds[i][1].map((x, j) => `<button class="answer"><b>${j ? "B" : "A"}</b>${x}</button>`).join("")}</div></section></div>`;
   root

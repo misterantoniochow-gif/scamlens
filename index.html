@@ -14,104 +14,101 @@
     <title>ScamLens · Message checker</title>
     <link rel="icon" href="logo.svg" />
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="experience.css" />
+    <meta name="theme-color" content="#f7faff" />
     <script type="module" src="app.mjs"></script>
-    <script type="module" src="experience.mjs"></script>
   </head>
   <body>
     <header>
       <nav>
-        <div class="brand">
-          <img width="38" height="38" src="logo.svg" alt="" />ScamLens
-        </div>
-        <div id="tabs" class="row">
-          <button id="checker" aria-pressed="true">Check messages</button
-          ><button id="train" aria-pressed="false">Practice</button>
-        </div>
+        <button
+          id="checker"
+          class="brand"
+          aria-label="ScamLens checker"
+          aria-pressed="true"
+        >
+          <img width="37" height="37" src="logo.svg" alt="" />ScamLens
+        </button>
         <div class="row tools">
-          <button id="about">How it works</button
-          ><button id="privacy">
+          <button id="train" aria-pressed="false">Practice</button>
+          <button id="about">How it works</button>
+          <button id="privacy">
             <span id="dot"></span><span id="connection">On device</span>
           </button>
         </div>
-        <button id="motion" aria-label="Pause animations"></button>
       </nav>
     </header>
     <main>
       <div id="workspace">
-        <div class="intro hero">
-          <div class="heroCopy">
-            <div class="kicker"><i></i> On-device scam detection</div>
-            <h1>Read between<br /><em>the lines.</em></h1>
-            <p>
-              Spot pressure tactics in chats and screenshots. Your messages stay
-              on your device.
-            </p>
-            <div class="row actions">
-              <button id="start">Check a message <span>↘</span></button
-              ><button id="learn">Try practice mode <span>→</span></button>
-            </div>
-          </div>
-          <div id="radar" aria-hidden="true"><canvas></canvas></div>
+        <div class="intro" id="welcome">
+          <img src="message.svg" alt="" width="202" height="122" />
+          <h1>Is this a <em>scam?</em></h1>
+          <p>Check a message or screenshot before you reply.</p>
         </div>
-        <div id="desk" class="shelf row">
-          <small>Try a sample</small>
-          <div id="samples"></div>
+        <div class="resultTitle row" hidden id="resultTitle">
+          <h1>Message check</h1>
+          <button id="newCheck" class="primary">
+            New check <span aria-hidden="true">+</span>
+          </button>
         </div>
         <div class="grid">
-          <section class="paper" id="left" data-reveal>
-            <div class="row spread">
-              <h2 id="label">Sample conversation</h2>
-              <div class="row">
-                <button id="edit">Edit</button
-                ><button id="clear">Clear ×</button>
-              </div>
+          <section class="paper" id="left" aria-label="Message checker">
+            <div class="row spread" id="resultHeader" hidden>
+              <h2 id="label">Your message</h2>
+              <button id="edit">Edit</button>
             </div>
             <div id="photo"></div>
-            <div id="preview" class="thread"></div>
-            <small id="hint" hidden
-              >One message per line. Prefix your own replies with “Me:” to
-              exclude them.</small
-            >
-            <textarea
-              hidden
-              maxlength="12000"
-              rows="6"
-              id="input"
-              aria-label="Message to check"
-              placeholder="Paste a message or conversation…"
-            ></textarea>
-            <div class="row spread">
-              <button class="upload" id="upload">
-                <svg viewBox="0 0 24 24">
-                  <path
-                    d="M12 15V3M7 8l5-5 5 5M3 14v5q0 2 2 2h14q2 0 2-2v-5"
-                  /></svg
-                >Upload screenshot</button
-              ><select aria-label="Screenshot language" id="language">
-                <option value="eng">Image · English</option>
-                <option value="spa">Image · Español</option>
-                <option value="chi_sim">Image · 中文</option></select
-              ><small hidden id="count"></small>
+            <div id="preview" class="thread" hidden></div>
+            <div id="compose">
+              <textarea
+                maxlength="12000"
+                rows="5"
+                id="input"
+                aria-label="Message to check"
+                aria-describedby="hint"
+                placeholder="Paste a message or conversation here…"
+              ></textarea>
+              <div class="row" id="counter" hidden>
+                <small id="count"></small><button id="clear">Clear</button>
+              </div>
+              <div class="toolbar row">
+                <button id="upload">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="4" />
+                    <circle cx="9" cy="9" r="1.6" />
+                    <path d="m4 17 4-4 3 3 5-6 5 6" />
+                  </svg>
+                  Upload screenshot
+                </button>
+                <label class="language" title="Screenshot language">
+                  <select aria-label="Screenshot language" id="language">
+                    <option value="eng">English</option>
+                    <option value="spa">Español</option>
+                    <option value="chi_sim">中文</option></select
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></label>
+                <button class="primary" id="scan">
+                  Check message
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+              <input
+                type="file"
+                hidden
+                id="file"
+                accept="image/png,image/jpeg,image/webp"
+              />
             </div>
-            <input
-              type="file"
-              hidden
-              id="file"
-              accept="image/png,image/jpeg,image/webp"
-            />
             <div id="status" role="status"></div>
-            <button class="primary" id="scan">Check my own message →</button>
-            <small class="caption"
-              >Text detection · English, Español, 简体中文</small
-            >
           </section>
           <section
             aria-live="polite"
             id="analysis"
-            data-reveal
             class="paper"
             tabindex="-1"
+            hidden
           >
             <div id="banner">
               <div>
@@ -126,10 +123,10 @@
                 <path
                   id="pointer"
                   d="M60 63V30"
-                  stroke="white"
+                  stroke="#20304a"
                   stroke-width="4"
                 />
-                <circle cx="60" cy="63" r="6" fill="white" />
+                <circle cx="60" cy="63" r="6" fill="#20304a" />
               </svg>
             </div>
             <div class="body">
@@ -146,33 +143,44 @@
             </div>
           </section>
         </div>
+        <div class="under row">
+          <span id="privateNote"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="11" rx="3" />
+              <path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2" />
+            </svg>
+            Your messages stay on this device</span
+          >
+          <button id="examples" aria-haspopup="dialog">
+            Try an example
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <small id="hint" hidden
+          >For chats, use one message per line and start your own replies with
+          “Me:” to skip them.</small
+        >
       </div>
       <div id="practice" hidden></div>
-      <section id="lesson" data-reveal>
-        <div>
-          <div class="kicker">Practice lab</div>
-          <h2>Would you spot the switch?</h2>
-          <p>
-            Choose what to do when a familiar conversation turns into a request
-            for money.
-          </p>
-        </div>
-        <div id="drills">
-          <button><i>01</i>A new number<span>↗</span></button
-          ><button><i>02</i>Bank alert<span>↗</span></button
-          ><button><i>03</i>The job offer<span>↗</span></button>
-        </div>
-      </section>
-      <footer>
-        ScamLens can miss scams and flag genuine messages. It cannot verify who
-        sent a message. <br /><a
-          href="https://github.com/misterantoniochow-gif/scamlens"
-          target="_blank"
-          rel="noopener"
-          >Source code ↗</a
-        >
-      </footer>
     </main>
+    <footer>
+      ScamLens can miss scams or flag genuine messages.
+      <span aria-hidden="true">·</span>
+      <a
+        href="https://github.com/misterantoniochow-gif/scamlens"
+        target="_blank"
+        rel="noopener"
+        >Source code ↗</a
+      >
+    </footer>
+    <dialog id="picker" aria-labelledby="pickTitle">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="pickTitle">Try an example</h2>
+      <p>Choose a sample conversation to see its results.</p>
+      <div id="samples"></div>
+    </dialog>
     <dialog id="modal">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <div id="offline" hidden>
@@ -199,6 +207,7 @@
       </div>
       <div id="how">
         <h2>How ScamLens works</h2>
+        <button id="motion" type="button">Pause animations</button>
         <h3>Check a conversation</h3>
         <p>
           Paste a message or a chat, one turn per line. Use Me:, You:, Yo: or

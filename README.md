@@ -8,15 +8,15 @@ ScamLens connects warning signs across a chat. It runs entirely in the browser a
 
 ## Try it in one minute
 
-1. Choose **Family** and select the three timeline entries in order. Notice that message two is your own reply.
+1. Open **Try an example**, choose **Family** and select the three timeline entries in order. Notice that message two is your own reply.
 2. Paste a chat with one message per line. Label your replies with Me:, You:, Yo: or 我：. Other lines are analyzed together. Keep each check to a single conversation.
 3. Select a screenshot language and try a PNG, JPEG or WebP up to 12 MB. All screenshot text is scanned together. **Edit** lets you correct recognition mistakes or add speaker labels.
 4. Wait for **Offline ready**, disconnect and reload. Try the Español and 中文 samples. The first load needs a connection.
 5. Open **Practice** and play through a family request, bank alert or job offer. All replies are simulated. Nothing is sent.
 
-## Motion controls
+## Interface
 
-Tap the particle shield to send a pulse through it. Changing the sample runs a fresh sweep. Select a timeline cue to keep its matching text highlighted. The shield uses a projected mesh drawn on a canvas. Use the pause button in the header to stop motion. The app follows your system’s reduced-motion setting and suspends the scene when it leaves the viewport.
+The checker opens with an empty input. Choose **Try an example** to see a sample analysis, or paste a chat and select **Check message**. Select a warning to locate the matching words. Choose **Edit** to revise your input or **New check** to clear it. Brief transitions follow the system reduced-motion preference. You can also control them under **How it works**.
 
 ## Local processing
 
